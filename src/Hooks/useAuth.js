@@ -1,17 +1,19 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
-import { firebaseAuth } from "../Utils/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
+import { firebaseAuth } from "../Utils/firebaseConfig";
 
+// Keeps Redux in step with Firebase. Call it once, at the top of the app.
 const useAuth = () => {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
-  useEffect(() => {
-    const isAuthenticated = onAuthStateChanged(firebaseAuth, (currentUser) => {
-      if (!currentUser) {
-        navigate("/login");
-      } else {
+
+  useEffect(
+    () =>
+      onAuthStateChanged(firebaseAuth, (currentUser) => {
+        if (!currentUser) {
+          dispatch({ type: "LOGOUT_USER" });
+          return;
+        }
         dispatch({
           type: "LOGIN_USER",
           payload: {
@@ -21,10 +23,9 @@ const useAuth = () => {
             userImg: currentUser.photoURL,
           },
         });
-      }
-    });
-    return () => isAuthenticated();
-  }, [dispatch, navigate]);
+      }),
+    [dispatch]
+  );
 };
 
 export default useAuth;

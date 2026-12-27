@@ -1,183 +1,113 @@
-import { ZegoUIKitPrebuilt } from "@zegocloud/zego-uikit-prebuilt";
-import { onAuthStateChanged } from "firebase/auth";
-import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { firebaseAuth, meetingsRef } from "../../Utils/firebaseConfig";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { getDocs, query, where } from "firebase/firestore";
-import moment from "moment";
-import { toast } from "react-toastify";
-import { generateMeetingID } from "../../Utils/generateMeetingID";
 import { useSelector } from "react-redux";
+import { Navigate, useParams } from "react-router-dom";
 import Loader from "../../Components/Loader/Loader";
+import NotFound from "../../Components/NotFound/NotFound";
+import { meetingsRef } from "../../Utils/firebaseConfig";
+import { formatMeetingDate, getMeetingStatus } from "../../Utils/meetings";
+
+// The video code is large, so only load it once someone may join.
+const CallRoom = lazy(() => import("./CallRoom"));
+
+// Returns "join", "login", or a message explaining why they can't join.
+const checkAccess = (meeting, userId) => {
+  const isOpen = meeting.meetingType === "anyone-can-join";
+  if (!isOpen && !userId) return "login";
+
+  const isAllowed =
+    isOpen ||
+    meeting.createdBy === userId ||
+    meeting.invitedUsers?.includes(userId);
+  if (!isAllowed) {
+    return {
+      title: "You're not invited to this meeting",
+      message: "Ask the organiser to add you, or log in with another account.",
+    };
+  }
+
+  switch (getMeetingStatus(meeting)) {
+    case "today":
+      return "join";
+    case "cancelled":
+      return {
+        title: "This meeting was cancelled",
+        message: "Ask the organiser if there's a new date.",
+      };
+    case "ended":
+      return {
+        title: "This meeting has ended",
+        message: `It was on ${formatMeetingDate(meeting.meetingDate)}.`,
+      };
+    case "upcoming":
+      return {
+        title: "This meeting hasn't started",
+        message: `You can join on ${formatMeetingDate(meeting.meetingDate)}.`,
+      };
+    default:
+      return {
+        title: "This meeting has no date",
+        message: "Ask the organiser to set one.",
+      };
+  }
+};
 
 const JoinMeetings = () => {
-  const params = useParams();
-  const navigate = useNavigate();
-
-  const [isAllowed, setIsAllowed] = useState(false);
-  const [user, setUser] = useState(undefined);
-  const [userLoaded, setUserLoaded] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const { theme } = useSelector((state) => state.auth);
-
-  onAuthStateChanged(firebaseAuth, (currentUser) => {
-    if (currentUser) {
-      setUser(currentUser);
-    }
-    setUserLoaded(true);
-  });
+  const { id } = useParams();
+  const { authReady, userInfo } = useSelector((state) => state.auth);
+  const { userId } = userInfo;
+  const [result, setResult] = useState({ access: "loading" });
 
   useEffect(() => {
-    const getMeetingData = async () => {
-      try {
-        if (params.id && userLoaded) {
-          // fetch meeting data logic
-          const firestoreQuery = query(
-            meetingsRef,
-            where("meetingId", "==", params.id)
-          );
-          const fetchedMeetings = await getDocs(firestoreQuery);
-          //meeting excited check
-          if (fetchedMeetings.docs.length) {
-            const meeting = fetchedMeetings.docs[0].data();
+    if (!authReady) return undefined;
+    let active = true;
+    setResult({ access: "loading" });
 
-            const isCreator = meeting.createdBy === user?.uid;
-            // join one one one meeting logic
-            if (meeting.meetingType === "one-on-one") {
-              if (meeting.invitedUsers[0] === user?.uid || isCreator) {
-                if (meeting.meetingDate === moment().format("L")) {
-                  setIsAllowed(true);
-                  setIsLoading(false);
-                } else if (
-                  moment(meeting.meetingDate).isBefore(moment().format("L"))
-                ) {
-                  toast.warning("Meeting has ended", {
-                    position: "bottom-right",
-                  });
-                  navigate(user ? "/dashboard" : "/login");
-                } else if (moment(meeting.meetingDate).isAfter()) {
-                  toast.warning(`Meeting is on ${meeting.meetingDate}`, {
-                    position: "bottom-right",
-                  });
-                  navigate(user ? "/dashboard" : "/login");
-                }
-              }
-              //User not found
-              else {
-                navigate(user ? "/dashboard" : "/login");
-              }
-            }
-            // join video conference meeting logic
-            else if (meeting.meetingType === "video-conference") {
-              const index = meeting.invitedUsers?.findIndex(
-                (invitedUser) => invitedUser === user?.uid
-              );
-
-              if (index !== -1 || isCreator) {
-                if (meeting.meetingDate === moment().format("L")) {
-                  setIsAllowed(true);
-                  setIsLoading(false);
-                } else if (
-                  moment(meeting.meetingDate).isBefore(moment().format("L"))
-                ) {
-                  toast.warning("Meeting has ended.", {
-                    position: "bottom-right",
-                  });
-                  navigate(user ? "/dashboard" : "/login");
-                } else if (moment(meeting.meetingDate).isAfter()) {
-                  toast.warning(`Meeting is on ${meeting.meetingDate}`, {
-                    position: "bottom-right",
-                  });
-                  navigate(user ? "/dashboard" : "/login");
-                }
-              } else {
-                toast.warning("You are not invited to the meeting.", {
-                  position: "bottom-right",
-                });
-                navigate(user ? "/dashboard" : "/login");
-              }
-            } else {
-              setIsAllowed(true);
-              setIsLoading(false);
-            }
-          }
+    getDocs(query(meetingsRef, where("meetingId", "==", id)))
+      .then((snapshot) => {
+        if (!active) return;
+        if (snapshot.empty) {
+          setResult({
+            access: {
+              title: "Meeting not found",
+              message: "Check the link, or ask the organiser for a new one.",
+            },
+          });
+          return;
         }
-      } catch (error) {
-        setIsLoading(false);
-        toast.error(`Something Wrong!${error}`, {
-          position: "bottom-right",
-          theme: theme === "light-theme" ? "light" : "dark",
-        });
-      }
-    };
-    // call getMeetings fuction
-    getMeetingData();
-  }, [params.id, userLoaded, user, navigate]);
-
-// import.meta.env.VITE_REACT_APP_ZOGO_API_ID;
-
-  const API_ID=605458509 
-
-
-  const myMeeting = async (element) => {
-    try {
-      const kitToken = ZegoUIKitPrebuilt.generateKitTokenForTest(
-        parseInt(import.meta.env.VITE_REACT_APP_ZEGO_API_ID),
-        import.meta.env.VITE_REACT_APP_ZEGO_SK_KEY,
-        params.id,
-        user?.uid ? user.uid : generateMeetingID(),
-        user?.displayName ? user.displayName : generateMeetingID()
-      );
-      const zp = ZegoUIKitPrebuilt.create(kitToken);
-
-      zp?.joinRoom({
-        container: element,
-        maxUsers: 50,
-        sharedLinks: [
-          {
-            name: "Personal link",
-            url: window.location.origin,
+        const meeting = snapshot.docs[0].data();
+        setResult({ access: checkAccess(meeting, userId), meeting });
+      })
+      .catch((error) => {
+        console.error("Could not load the meeting", error);
+        if (!active) return;
+        setResult({
+          access: {
+            title: "Couldn't open this meeting",
+            message: "Check your connection and refresh the page.",
           },
-        ],
-        scenario: {
-          mode: ZegoUIKitPrebuilt.VideoConference,
-        },
+        });
       });
-    } catch (error) {
-      toast.error(`Something worng! ${error}`);
-      navigate(user ? "/dashboard" : "/login");
-    }
-  };
 
-  return (
-    <>
-      {isLoading ? (
-        <Loader />
-      ) : (
-        <>
-          {isAllowed ? (
-            <div
-              style={{
-                display: "flex",
-                height: "100vh",
-                flexDirection: "column",
-              }}
-            >
-              <div
-                className="myCallContainer"
-                ref={myMeeting}
-                style={{ width: "100%", height: "100vh" }}
-              ></div>
-            </div>
-          ) : (
-            <div id="notAllowed">
-              <h2>You can't join this meeting</h2>
-            </div>
-          )}
-        </>
-      )}
-    </>
-  );
+    return () => {
+      active = false;
+    };
+  }, [id, authReady, userId]);
+
+  const { access, meeting } = result;
+
+  if (access === "loading") return <Loader fullPage label="Opening meeting" />;
+  if (access === "login") {
+    return <Navigate to="/login" replace state={{ from: `/join/${id}` }} />;
+  }
+  if (access === "join") {
+    return (
+      <Suspense fallback={<Loader fullPage label="Opening meeting" />}>
+        <CallRoom meeting={meeting} isGuest={!userId} />
+      </Suspense>
+    );
+  }
+  return <NotFound title={access.title} message={access.message} />;
 };
 
 export default JoinMeetings;

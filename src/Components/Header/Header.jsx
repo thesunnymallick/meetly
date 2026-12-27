@@ -1,116 +1,115 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { CiDark } from "react-icons/ci";
-import { IoMdLogOut } from "react-icons/io";
-import { MdOutlineLogin, MdOutlineLightMode } from "react-icons/md";
-import "./header.scss";
-import logo from "../../assets/logo1.png";
-import Breadcrumbs from "@mui/material/Breadcrumbs";
-import { Link, useNavigate } from "react-router-dom";
-import { firebaseAuth } from "../../Utils/firebaseConfig";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import {
+  MdClose,
+  MdMenu,
+  MdOutlineDarkMode,
+  MdOutlineLightMode,
+} from "react-icons/md";
 import { signOut } from "firebase/auth";
-import useAuth from "../../Hooks/useAuth";
+import { toast } from "react-toastify";
+import Logo from "../Logo/Logo";
+import { firebaseAuth } from "../../Utils/firebaseConfig";
+import { applyTheme } from "../../Utils/theme";
+import "./header.scss";
+
+const LINKS = [
+  { to: "/dashboard", label: "Home", end: true },
+  { to: "/dashboard/create-meeting", label: "Create meeting" },
+  { to: "/dashboard/my-meetings", label: "My meetings" },
+  { to: "/dashboard/meetings", label: "All meetings" },
+];
+
 const Header = () => {
-  useAuth();
-  const {
-    userInfo: { name, userImg },
-  } = useSelector((state) => state.auth);
-  const naviagte = useNavigate();
-  const dispatch=useDispatch();
+  const { userInfo, theme } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isDark = theme === "dark-theme";
 
-  const [theme, setTheme] = useState("light-theme");
-  const local_theme = localStorage.getItem("meet-now");
-
-  // change theme
-  const toggleTheme = () => {
-    if (theme === "light-theme") {
-      setTheme("dark-theme");
-      localStorage.setItem("meet-now", theme);
-    } else {
-      setTheme("light-theme");
-      localStorage.setItem("meet-now", theme);
-    }
-   
-
-  };
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   useEffect(() => {
-    document.body.className = local_theme;
-    dispatch({
-      type:"SET_THEME",
-      payload:local_theme
-    })
-  }, [local_theme, dispatch]);
+    if (!menuOpen) return undefined;
+    const onKeyDown = (e) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("keydown", onKeyDown);
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.documentElement.style.overflow = "";
+    };
+  }, [menuOpen]);
 
-  let crumbLink = "";
-  const crumbPath = location.pathname
-    .split("/")
-    .filter((path) => path !== "")
-    .map((crumb) => {
-      crumbLink += `/${crumb}`;
-      return (
-        <Link className="breadCrums" to={crumbLink} key={crumb}>
-          {crumb}
-        </Link>
-      );
+  const toggleTheme = () => {
+    const next = isDark ? "light-theme" : "dark-theme";
+    applyTheme(next);
+    dispatch({ type: "SET_THEME", payload: next });
+  };
+
+  const logOut = () =>
+    signOut(firebaseAuth).catch((error) => {
+      console.error("Log out failed", error);
+      toast.error("Couldn't log you out. Try again.");
     });
-    console.log("Path",crumbPath)
-
-    
-
-  const LogutHandel = () => {
-    signOut(firebaseAuth)
-      .then(() => {
-        console.log("log out success full");
-      })
-      .catch((error) => {
-        console.log("log out ", error);
-      });
-  };
-  const LogInHandel = () => {
-    console.log("log in");
-    naviagte("/login");
-  };
 
   return (
-    <>
-      <div className="header-1">
-        <div>
-          <section>
-            <img src={logo} alt="Logo" onClick={()=>naviagte("/dashboard")} />
-          </section>
-        </div>
+    <header className="top-nav">
+      <div className="top-nav__inner">
+        <Link className="top-nav__brand" to="/dashboard">
+          <Logo />
+        </Link>
 
-        <div>
-          {name ? <h2> Hi, {name}</h2> : null}
-          {userImg ? (
-            <span>
-              <img src={userImg} alt="userImg" />
-            </span>
-          ) : null}
-          <div>
-            {local_theme === "dark-theme" ? (
-              <MdOutlineLightMode onClick={toggleTheme} />
-            ) : (
-              <CiDark onClick={toggleTheme} />
+        <div
+          id="main-menu"
+          className={`top-nav__menu ${menuOpen ? "is-open" : ""}`}
+        >
+          <nav aria-label="Main">
+            {LINKS.map(({ to, label, end }) => (
+              <NavLink key={to} to={to} end={end}>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="top-nav__account">
+            {userInfo.userImg && (
+              <img
+                src={userInfo.userImg}
+                alt=""
+                width="32"
+                height="32"
+                referrerPolicy="no-referrer"
+              />
             )}
+            <span className="top-nav__name">
+              {userInfo.name || userInfo.email}
+            </span>
+            <button type="button" className="text-btn" onClick={logOut}>
+              Log out
+            </button>
           </div>
-          {name ? (
-            <IoMdLogOut onClick={LogutHandel} />
-          ) : (
-            <MdOutlineLogin onClick={LogInHandel} />
-          )}
         </div>
-      </div>
 
-      <div className="header-2">
-        <div>
-          <Breadcrumbs separator="›" aria-label="breadcrumb">
-            {crumbPath}
-          </Breadcrumbs>
-        </div>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={toggleTheme}
+          aria-label={isDark ? "Use light mode" : "Use dark mode"}
+        >
+          {isDark ? <MdOutlineLightMode /> : <MdOutlineDarkMode />}
+        </button>
+        <button
+          type="button"
+          className="icon-btn top-nav__toggle"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="main-menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? <MdClose /> : <MdMenu />}
+        </button>
       </div>
-    </>
+    </header>
   );
 };
 
