@@ -1,19 +1,14 @@
-import React from 'react'
-import { Circles} from  'react-loader-spinner'
-const Loader = () => {
-  return (
-    <div id="Loader">
-     <Circles
-      height="80"
-      width="80"
-      color="#6D00B3"
-      ariaLabel="circles-loading"
-      wrapperStyle={{}}
-      wrapperClass=""
-      visible={true}
-    />
-    </div>
-  )
-}
+import React from "react";
 
-export default Loader
+const Loader = ({ fullPage = false, label = "Loading" }) => (
+  <div className={`loader ${fullPage ? "loader--page" : ""}`} role="status">
+    <span className="loader__tiles" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+    <span className="sr-only">{label}</span>
+  </div>
+);
+
+export default Loader;

@@ -1,98 +1,138 @@
-# Meetly - Web-based Video Conferencing Application
-Meetly is a web-based video conferencing application built using React.js, SCSS, Firebase, and the Zego SDK. It provides users with a seamless and secure platform to connect with each other via video and audio. The application supports features such as user authentication, meeting creation, invitation, and dark mode.
+<div align="center">
+  <img src="public/meetly.svg" alt="Meetly logo" width="88" />
+  <h1>Meetly</h1>
+  <p>Create a video meeting, invite people, and talk in your browser.</p>
+  <p>
+    <a href="https://meetly.onrender.com/">Live site</a> ·
+    <a href="#run-it-locally">Run it locally</a> ·
+    <a href="#how-it-works">How it works</a>
+  </p>
+</div>
 
-### Features:
-- Users can log in to Meetly using their Google accounts, ensuring secure access to the application.
-- Users have the ability to create virtual meetings within the application.
-- Users can invite other logged-in users to join their meetings, facilitating collaboration and communication.
-- Meetly leverages the Zego SDK to enable real-time video and audio connections between users, ensuring a smooth and reliable communication experience.
-- The application offers a dark mode option for enhanced visual comfort and accessibility.
-- Responsive design for desktop and mobile devices
+![A Meetly call with four people](docs/screenshots/call.png)
 
-## Tools/Libraries
+## Features
 
+- **Group and one-on-one calls** with video, audio and screen sharing
+- **Camera preview** before you join, so you can check how you look
+- **Private meetings** that only the people you invite can enter
+- **Open meetings** that guests can join from a link, without an account
+- **Live meeting lists** that show new invitations without a refresh
+- **Edit or cancel** any meeting you created
+- **Google login**, dark mode, and layouts for phone, tablet and desktop
 
-- React
-- React Hooks
-- Scss
-- react-router-dom
-- Redux
-- Redux-toolkit
-- firebase
-- Zego SDK
+## Screenshots
 
-## Live Deployment 
+| Home | My meetings |
+|---|---|
+| ![Home page](docs/screenshots/home.png) | ![List of meetings](docs/screenshots/my-meetings.png) |
 
-https://meetly.onrender.com/
+| Create a meeting | Dark mode |
+|---|---|
+| ![Form for a new video conference](docs/screenshots/create-meeting.png) | ![Home page in dark mode](docs/screenshots/dark-mode.png) |
 
-## How to Use
+<p align="center">
+  <img src="docs/screenshots/mobile-home.png" alt="Home page on a phone" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/mobile-meetings.png" alt="My meetings on a phone" width="260" />
+</p>
 
-To run Meetly locally, follow these steps:
+## Built with
 
-- 1.Clone the repository:
+| Part | Tools |
+|---|---|
+| Interface | React 18, React Router, Redux Toolkit, SCSS |
+| Login and data | Firebase Authentication, Cloud Firestore |
+| Video calls | LiveKit |
+| Server | Node.js |
+| Build | Vite |
+
+## How it works
+
+1. You log in with Google and create a meeting, which is saved in Firestore.
+2. When someone clicks **Join**, the browser asks the Meetly server for a pass.
+3. The server checks their login, the invitation, the date and whether the meeting is full.
+4. If everything is fine, it signs a short-lived pass and the browser connects to LiveKit.
+
+The LiveKit secret stays on the server and is never sent to the browser.
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org/) 20.12 or newer, and free
+[Firebase](https://console.firebase.google.com/) and
+[LiveKit Cloud](https://cloud.livekit.io/) accounts.
+
+**1. Get the code**
+
 ```bash
 git clone https://github.com/thesunnymallick/meetly.git
-```
-- 2.Install the dependencies:
-```bash
 cd meetly
 npm install
 ```
-- 3.Set up Firebase:
 
-Create a new Firebase project at https://console.firebase.google.com/.
-Enable the Google authentication provider in the Firebase Authentication settings.
-Create a new Firestore database and update the Firebase configuration in the application code.
+**2. Set up Firebase**
 
-- 4.Set up the Zego SDK:
+- Create a project, turn on **Google** under Authentication, and create a Firestore database.
+- Put your project's settings in `src/Utils/firebaseConfig.js`.
+- Set `PROJECT_ID` in `server/token.js` to your Firebase project ID.
 
-Sign up for a Zego account at https://console.zego.im/.
-Obtain the SDK credentials and update the Zego configuration in the application code.
+**3. Set up LiveKit**
 
-- Start the application:
+Create a project, then create an API key in its settings.
+
+**4. Create a `.env` file** in the project folder
+
+```bash
+VITE_REACT_APP_FB_API_KEY=your-firebase-web-api-key
+VITE_REACT_APP_HOST=http://localhost:3000
+LIVEKIT_URL=wss://your-project.livekit.cloud
+LIVEKIT_API_KEY=your-livekit-key
+LIVEKIT_API_SECRET=your-livekit-secret
+```
+
+> [!WARNING]
+> Don't add `VITE_` to the LiveKit names. Vite can publish variables that start with
+> `VITE_` in the browser code, which would expose your secret.
+
+**5. Start it**
 
 ```bash
 npm run dev
 ```
 
+Open http://localhost:3000.
 
+## Deploy
 
-## 🔗 Links
-[![portfolio](https://img.shields.io/badge/my_portfolio-000?style=for-the-badge&logo=ko-fi&logoColor=white)](https://thesunnymallick.vercel.app/)
+Meetly needs a Node server, so on Render choose a **Web Service**, not a Static Site.
 
-[![linkedin](https://img.shields.io/badge/linkedin-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/thesunnymallick/)
+| Setting | Value |
+|---|---|
+| Build command | `npm install && npm run build` |
+| Start command | `npm start` |
+| Environment variables | The same five as in `.env`, with `VITE_REACT_APP_HOST` set to your site's address |
 
-[![linkedin](https://img.shields.io/badge/instagram-e95950?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/themallicksunny/)
+Then add your site's domain under **Authentication → Settings → Authorized domains** in
+Firebase, or Google login won't work.
 
-## Demo
+## Project structure
 
+```
+server/            Checks who may join a call, and serves the built app
+src/
+  Components/      Shared parts: header, meeting form, meeting list, logo
+  Hooks/           Login state, live meetings, user names
+  Pages/           Login, home, create meeting, meeting lists, call
+  Redux/           User and theme state
+  Style/           Colours and shared styles
+  Utils/           Firebase setup, dates and meeting rules
+DESIGN.md          The design system the interface follows
+```
 
+## Author
 
-![myMeeting](https://github.com/thesunnymallick/meetly/assets/81466855/248c5a66-6e03-4577-b8ca-8cde98e9475c)
+**Sunny Mallick**
 
-
-
-### Dashboard
-![dashboard](https://github.com/thesunnymallick/meetly/assets/81466855/51c872a7-179d-4a03-a907-5ff324af71f3)
-
-
-### Create Meeting
-![createMeeting](https://github.com/thesunnymallick/meetly/assets/81466855/9e67f477-9177-4eb5-98b1-9c8421469ea6)
-
-
-
-### Light Mode
-![viewMeeting-lightMode](https://github.com/thesunnymallick/meetly/assets/81466855/8e2251b9-66a0-4151-8838-d5bcd9da54b6)
-
-
-### One On one Meeting
-![one-on-one-meeting](https://github.com/thesunnymallick/meetly/assets/81466855/69f6621f-f684-4625-bc3c-849f2835c29b)
-
-### Edit Meeting
-
-
-![EditMeeting](https://github.com/thesunnymallick/meetly/assets/81466855/cabc97ba-8c87-4660-9106-46a56eec393d)
-
-### Join Meeting
-
-![joinMeeting](https://github.com/thesunnymallick/meetly/assets/81466855/a75c6ef4-7ec4-4eb5-88a9-92f4d7d6364e)
+[Portfolio](https://sunnymallick.vercel.app/) ·
+[LinkedIn](https://www.linkedin.com/in/thesunnymallick/) ·
+[Instagram](https://www.instagram.com/themallicksunny/)

@@ -1,41 +1,39 @@
 import React from "react";
-import useAuth from "../../Hooks/useAuth";
-import Header from "../../Components/Header/Header";
-import "./dashboard.scss";
+import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import dashboard1 from "../../assets/dashboard1.png";
-import dashboard2 from "../../assets/dashboard2.png";
-import dashboard3 from "../../assets/dashboard3.png";
+import { CallArt, ListArt } from "../../Components/Artwork/Artwork";
+import "./dashboard.scss";
+
 const Dashboard = () => {
-  // fetch user details
-  useAuth();
+  const name = useSelector((state) => state.auth.userInfo.name);
+  const firstName = name?.split(" ")[0];
+
   return (
     <>
-      <div className="dashboard-main">
-        <Header />
-        <div className="dashboard">
-          <Link to="/dashboard/create-meeting">
-            <div>
-              <img src={dashboard1} alt="create meeting" />
-              <h1>Create Meeting</h1>
-              <p>Create a new meeting and invite people.</p>
-            </div>
-          </Link>
-          <Link to="/dashboard/my-meetings">
-            <div className="hover-effect">
-              <img src={dashboard2} alt="My meetings" />
-              <h1>My Meetings</h1>
-              <p>View your all meettings.</p>
-            </div>
-          </Link>
-          <Link to="/dashboard/meetings">
-            <div>
-              <img src={dashboard3} alt="Meetings" />
-              <h1>Meetings</h1>
-              <p>View the mettings that you are invite to.</p>
-            </div>
-          </Link>
-        </div>
+      <div className="page-head">
+        <h1>{firstName ? `Hi, ${firstName}` : "Welcome to Meetly"}</h1>
+        <p>Start something new, or pick up a meeting you already have.</p>
+      </div>
+      <div className="dashboard">
+        <Link
+          className="card card--coral dashboard__create"
+          to="/dashboard/create-meeting"
+        >
+          <div>
+            <h2>Create meeting</h2>
+            <p>Set up a call and invite people.</p>
+          </div>
+          <CallArt people={4} />
+        </Link>
+        <Link className="card card--mint" to="/dashboard/my-meetings">
+          <h2>My meetings</h2>
+          <p>Meetings you created or were invited to.</p>
+          <ListArt />
+        </Link>
+        <Link className="card card--forest" to="/dashboard/meetings">
+          <h2>All meetings</h2>
+          <p>Your meetings, plus open ones anyone can join.</p>
+        </Link>
       </div>
     </>
   );

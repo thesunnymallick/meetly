@@ -3,10 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/meetly.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>meetly</title>
+    <meta
+      name="description"
+      content="Meetly: create video meetings, invite people and join from your browser."
+    />
+    <title>Meetly</title>
   </head>
   <body class="light-theme">
+    <script>
+      // Apply the saved theme before first paint so dark mode doesn't flash white.
+      try {
+        if (localStorage.getItem("meet-now") === "dark-theme") {
+          document.body.className = "dark-theme";
+        }
+      } catch (e) {}
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

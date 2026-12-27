@@ -1,0 +1,29 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 500;
+
+  svg { height: 32px; }
+
+  path { fill: none; stroke-width: 8; stroke-linecap: round; }
+
+  &__host {
+    path { stroke: var(--logo-host); }
+    circle { fill: var(--logo-host); }
+  }
+
+  &__guest {
+    path { stroke: var(--peach); }
+    circle { fill: var(--peach); }
+  }
+
+  &--large {
+    gap: 14px;
+    font-size: 28px;
+
+    svg { height: 48px; }
+  }
+}

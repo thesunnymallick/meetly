@@ -1,0 +1,22 @@
+.footer {
+  border-top: 1px solid var(--hairline);
+  color: var(--muted);
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 24px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px 48px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .footer__inner { padding: 16px 24px; }
+}
+
+@media (max-width: 767px) {
+  .footer__inner { padding: 16px; }
+}
